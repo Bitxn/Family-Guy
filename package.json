@@ -1,0 +1,15 @@
+{
+  "name": "carecircle",
+  "version": "1.0.0",
+  "description": "A family caretaker agent: tracks medicines, check-ins and needs for older relatives, and drafts refill requests to nearby pharmacies.",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "start": "npx serve .",
+    "test": "node --test tests/"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": ["caregiving", "elder-care", "medication", "family", "agent"]
+}
