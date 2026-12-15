@@ -15,6 +15,8 @@
   const CRITICAL_DAYS = 2;  // urgent when less than this
   const CHECKIN_BY = 11 * 60; // no check-in by 11:00 gets a gentle nudge
 
+  // Only 24-hour HH:MM is accepted. Anything else is reported, never guessed.
+  const validTime = (t) => /^([01]?\d|2[0-3]):[0-5]\d$/.test(String(t));
   const toMin = (hhmm) => {
     const [h, m] = String(hhmm).split(':').map(Number);
     return h * 60 + (m || 0);
@@ -35,8 +37,9 @@
     const nowMin = now.getHours() * 60 + now.getMinutes();
     const slots = [];
     for (const e of state.elders) {
-      for (const m of e.medications) {
-        for (const t of m.times) {
+      for (const m of e.medications || []) {
+        for (const t of m.times || []) {
+          if (!validTime(t)) continue;
           const key = `${today}|${m.id}|${t}`;
           const slot = toMin(t);
           let status = 'pending';
@@ -58,7 +61,12 @@
 
     for (const e of state.elders) {
       // Medicine supply
-      for (const m of e.medications) {
+      for (const m of e.medications || []) {
+        for (const t of m.times || []) {
+          if (!validTime(t)) {
+            add({ level: 'warn', kind: 'bad-time', elderId: e.id, medId: m.id, title: `Check the time for ${m.name} (${e.name})`, detail: `"${t}" is not a 24-hour time such as 08:00. This dose is not being reminded.` });
+          }
+        }
         const days = daysLeft(m);
         if (days < LOW_DAYS) {
           add({

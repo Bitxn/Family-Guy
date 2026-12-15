@@ -195,7 +195,8 @@
       <div class="page-head">
         <button class="btn ghost" data-act="back">← All elders</button>
         <div class="row-inline">
-          ${tel(e.emergency?.phone, '📞 Emergency contact', 'btn danger')}
+          <button class="btn danger" data-act="sos" data-elder="${e.id}">🆘 SOS</button>
+          ${tel(e.emergency?.phone, '📞 Emergency contact', 'btn')}
           <button class="btn" data-act="edit-elder" data-id="${e.id}">Edit</button>
           <button class="btn ghost" data-act="del-elder" data-id="${e.id}">Remove</button>
         </div>
@@ -505,6 +506,118 @@
     });
   }
 
+  // ---------- SOS ----------
+
+  let sosCtx = null;   // { elder, location, locationNote } for the open SOS panel
+
+  function medicalCardHtml(e) {
+    return `
+      <div id="sos-card">
+        <h1>Medical card: ${esc(e.name)}</h1>
+        <p>${[e.age ? `Age ${e.age}` : '', e.address ? `Address: ${e.address}` : ''].filter(Boolean).map(esc).join(' · ')}</p>
+        <p><strong>Conditions:</strong> ${esc(e.conditions.join(', ') || 'none recorded')}</p>
+        <p><strong>Allergies:</strong> ${esc(e.allergies.join(', ') || 'none recorded')}</p>
+        <h3>Medicines</h3>
+        <ul>${e.medications.map((m) => `<li>${esc(m.name)} ${esc(m.dose || '')}, ${esc(m.times.join(', '))}</li>`).join('') || '<li>none recorded</li>'}</ul>
+        <p><strong>Doctor:</strong> ${esc([e.doctor?.name, e.doctor?.phone].filter(Boolean).join(' ') || 'not on file')}</p>
+        <p><strong>Emergency contact:</strong> ${esc([e.emergency?.name, e.emergency?.relation, e.emergency?.phone].filter(Boolean).join(' · ') || 'not on file')}</p>
+      </div>`;
+  }
+
+  function sosMessage() {
+    const { elder, location, locationNote } = sosCtx;
+    return CC.sos.sosText(elder, {
+      location,
+      locationNote,
+      when: new Date().toLocaleString(),
+      sender: 'CareCircle',
+    });
+  }
+
+  function paintSos() {
+    if (!sosCtx) return;
+    const e = sosCtx.elder;
+    const num = S.settings?.emergencyNumber || '911';
+    const text = sosMessage();
+    sosCtx.text = text;
+    const locHtml = sosCtx.location
+      ? `<a href="${esc(CC.sos.mapsLink(sosCtx.location.lat, sosCtx.location.lon))}" target="_blank" rel="noopener">Open location in Maps</a>`
+      : esc(sosCtx.locationNote || 'Finding location…');
+    const family = S.family.filter((f) => f.phone);
+    const contacts = family.map((f) => `
+        <div class="sos-contact">
+          <strong>${esc(f.name)}</strong> <span class="muted">${esc(f.relation || f.role || '')}</span>
+          <div class="row-actions">
+            <a class="btn small primary" href="${esc(pharmacy.smsLink(f.phone, text))}">Text</a>
+            <a class="btn small" target="_blank" rel="noopener" href="${esc(pharmacy.waLink(f.phone, text))}">WhatsApp</a>
+          </div>
+        </div>`).join('');
+
+    $('#modal-box').innerHTML = `
+      <div class="sos-panel">
+        <div class="modal-head">
+          <h2>🆘 ${esc(e.name)}</h2>
+          <button type="button" class="icon-btn" data-act="close-modal" aria-label="Close">✕</button>
+        </div>
+        <div class="sos-actions">
+          <a class="sos-call" href="tel:${esc(num)}">📞 Call ${esc(num)}</a>
+          ${e.emergency?.phone ? `<a class="sos-call alt" href="tel:${esc(e.emergency.phone)}">📞 Call ${esc(e.emergency.name || 'emergency contact')}</a>` : ''}
+        </div>
+        <p class="muted">Location: ${locHtml}</p>
+        <h3>Tell the family</h3>
+        ${contacts || empty('Add family members under Care circle to text them from here.')}
+        <div class="row-inline wrap sos-tools">
+          <button class="btn" data-act="sos-copy">Copy message</button>
+          <button class="btn" data-act="sos-print">Print medical card</button>
+        </div>
+        <div class="allergy-note">${e.allergies.length ? `⚠️ Allergies: ${esc(e.allergies.join(', '))}` : ''}</div>
+        <p class="muted small-note">Calls and messages open in this device’s own apps, and you press send. The web page cannot dial or send by itself.</p>
+      </div>`;
+    $('#print-area').innerHTML = medicalCardHtml(e);
+  }
+
+  function openSos(elderId) {
+    const e = S.elders.find((x) => x.id === elderId);
+    if (!e) return;
+    sosCtx = { elder: e, location: null, locationNote: 'Finding location…' };
+    modalSubmit = null;
+    modalInput = null;
+    if (!$('#modal').open) $('#modal').showModal();
+    paintSos();
+    CC.logActivity(S, `SOS opened for ${e.name}`);
+    CC.save(S);
+
+    if (!navigator.geolocation) {
+      sosCtx.locationNote = 'Location is not available in this browser';
+      return paintSos();
+    }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        sosCtx.location = { lat: pos.coords.latitude, lon: pos.coords.longitude };
+        paintSos();
+      },
+      () => {
+        sosCtx.locationNote = 'Not available (location permission declined or no GPS)';
+        paintSos();
+      },
+      { enableHighAccuracy: true, timeout: 6000, maximumAge: 60000 }
+    );
+  }
+
+  function openSosPicker() {
+    modalSubmit = null;
+    modalInput = null;
+    $('#modal-box').innerHTML = `
+      <div class="sos-panel">
+        <div class="modal-head">
+          <h2>🆘 Who needs help?</h2>
+          <button type="button" class="icon-btn" data-act="close-modal" aria-label="Close">✕</button>
+        </div>
+        ${S.elders.map((e) => `<button class="sos-call pick" data-act="sos" data-elder="${e.id}">${esc(e.emoji || '🧓')} ${esc(e.name)}</button>`).join('')}
+      </div>`;
+    $('#modal').showModal();
+  }
+
   // ---------- Search ----------
 
   async function runFinder(center, label) {
@@ -570,6 +683,32 @@
 
   const handlers = {
     'close-modal': () => $('#modal').close(),
+    sos: (d) => {
+      if (d.elder) return openSos(d.elder);
+      if (!S.elders.length) return toast('Add an elder first, then SOS is one tap away.');
+      if (S.elders.length === 1) return openSos(S.elders[0].id);
+      return openSosPicker();
+    },
+    'sos-copy': () => {
+      if (!sosCtx) return;
+      navigator.clipboard?.writeText(sosCtx.text || sosMessage());
+      toast('Emergency message copied.');
+    },
+    'sos-print': () => window.print(),
+    settings: () => openForm({
+      title: 'Settings',
+      fields: [{ name: 'emergencyNumber', label: 'Emergency number for SOS', required: true,
+        value: S.settings?.emergencyNumber || '911', placeholder: 'e.g. 911, 112, 999' }],
+      onSubmit: (f) => {
+        const num = f.emergencyNumber.trim();
+        if (!/^[+\d*#]{2,}$/.test(num)) {
+          toast('Use digits only, e.g. 911 or 112.');
+          return false;
+        }
+        S.settings = { ...(S.settings || {}), emergencyNumber: num };
+        save('Updated the SOS emergency number');
+      },
+    }),
     back: () => { selectedId = null; render(); },
     'open-elder': (d) => { selectedId = d.id; render(); window.scrollTo(0, 0); },
     'new-elder': () => openForm({ title: 'Add elder', fields: ELDER_FIELDS(), onSubmit: (d) => saveElder(d) }),
@@ -853,6 +992,7 @@
     modalSubmit = null;
     modalInput = null;
     orderCtx = null;
+    sosCtx = null;
   });
 
   $('#import-file').addEventListener('change', async (e) => {

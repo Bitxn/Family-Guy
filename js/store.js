@@ -26,17 +26,39 @@
       family: [],          // care circle members
       shops: [],           // saved pharmacies / medical shops
       activity: [],        // short log of what happened
+      settings: { emergencyNumber: '911' },  // number the SOS panel dials
     };
   }
 
   function load() {
     try {
       const raw = localStorage.getItem(KEY);
-      return raw ? Object.assign(emptyState(), JSON.parse(raw)) : emptyState();
+      return raw ? normalize(JSON.parse(raw)) : emptyState();
     } catch (err) {
       console.warn('CareCircle: could not read saved data', err);
       return emptyState();
     }
+  }
+
+  // Fill in anything missing from older or partly damaged saves, so the rest of the app can trust the shape.
+  function normalize(data) {
+    const state = Object.assign(emptyState(), data && typeof data === 'object' ? data : {});
+    const arr = (v) => (Array.isArray(v) ? v : []);
+    state.elders = arr(state.elders).filter((e) => e && typeof e === 'object').map((e) => ({
+      ...e,
+      name: String(e.name || 'Unnamed'),
+      conditions: arr(e.conditions),
+      allergies: arr(e.allergies),
+      medications: arr(e.medications).map((m) => ({ ...m, times: arr(m.times), stock: Number(m.stock) || 0 })),
+    }));
+    state.needs = arr(state.needs);
+    state.checkins = arr(state.checkins);
+    state.family = arr(state.family);
+    state.shops = arr(state.shops);
+    state.activity = arr(state.activity);
+    state.doses = state.doses && typeof state.doses === 'object' ? state.doses : {};
+    state.settings = { emergencyNumber: '911', ...(state.settings || {}) };
+    return state;
   }
 
   function save(state) {
@@ -101,5 +123,5 @@
     };
   }
 
-  root.CC = Object.assign(root.CC || {}, { KEY, uid, dateISO, emptyState, load, save, logActivity, sampleData });
+  root.CC = Object.assign(root.CC || {}, { KEY, uid, dateISO, emptyState, normalize, load, save, logActivity, sampleData });
 })(typeof globalThis !== 'undefined' ? globalThis : window);

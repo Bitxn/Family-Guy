@@ -1,0 +1,28 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": ".*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"/Applications/oneport-desktop/dist/OnePort.app/Contents/MacOS/OnePort\" __firewall",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "^(apply_patch|Edit|Write|MultiEdit)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"/Applications/oneport-desktop/dist/OnePort.app/Contents/MacOS/OnePort\" __fwpost",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}

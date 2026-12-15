@@ -1,0 +1,60 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit|NotebookEdit|Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"/Applications/oneport-desktop/dist/OnePort.app/Contents/MacOS/OnePort\" __firewall",
+            "timeout": 600,
+            "onFailure": "block"
+          }
+        ]
+      },
+      {
+        "matcher": "mcp__.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"/Applications/oneport-desktop/dist/OnePort.app/Contents/MacOS/OnePort\" __firewall",
+            "timeout": 600,
+            "onFailure": "block"
+          }
+        ]
+      }
+    ],
+    "PreSkillShellCommand": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"/Applications/oneport-desktop/dist/OnePort.app/Contents/MacOS/OnePort\" __firewall",
+            "timeout": 600,
+            "onFailure": "block"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"/Applications/oneport-desktop/dist/OnePort.app/Contents/MacOS/OnePort\" __fwpost"
+          }
+        ]
+      },
+      {
+        "matcher": "mcp__.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"/Applications/oneport-desktop/dist/OnePort.app/Contents/MacOS/OnePort\" __fwpost"
+          }
+        ]
+      }
+    ]
+  }
+}

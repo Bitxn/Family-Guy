@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "carecircle": {
+      "command": "python3",
+      "args": ["-m", "mcp_server"],
+      "cwd": "/absolute/path/to/carecircle",
+      "env": {
+        "CARECIRCLE_DATA": "/absolute/path/to/carecircle-backup.json",
+        "CARECIRCLE_PROVIDER": "mock",
+        "CARECIRCLE_CURRENCY": "USD",
+        "CARECIRCLE_MAX_ORDER_MINOR": "5000",
+        "CARECIRCLE_DAILY_CAP_MINOR": "10000"
+      }
+    }
+  }
+}

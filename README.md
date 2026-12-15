@@ -38,6 +38,18 @@ The agent is a set of clear, readable rules. It runs entirely in your browser.
 
 The thresholds are constants at the top of [`js/agent.js`](js/agent.js). Change them to suit your family.
 
+### Emergency SOS
+
+A red **SOS** button sits on every screen, and **🆘 SOS** is on each person's page.
+One tap opens an emergency panel with:
+
+- **Call 911** (or the number set under Settings, e.g. 112 or 999), and a call to the person's emergency contact.
+- **Text and WhatsApp** to every family member, with a ready message: the person's name, address, last known location as a map link, conditions, allergies, medicines, and doctor.
+- **Print medical card** for paramedics, with the same details on one page.
+
+A web page cannot dial or send by itself. The panel opens your phone's own call and
+message apps, and a person presses send. That keeps the family in control of every message.
+
 ### Refill requests, without the surprises
 
 When you tap **Order refill**, CareCircle writes the message: patient, medicine,
@@ -89,6 +101,22 @@ emergency, call your local emergency number first.
 
 ---
 
+## Voice ordering layer (MCP)
+
+[`mcp_server/`](mcp_server/README.md) is an MCP server. A voice assistant can take a
+grocery request from an older person, but **nothing is placed until a family member
+approves it** with a code sent to their own phone. It also enforces per-order and
+per-day spending limits and keeps an audit log. It is standard-library Python, with
+nothing to install.
+
+The store integration is a `mock` provider for demos. Zepto and Pronto do not publish
+a public ordering API, so there is no live store connection. See the MCP README for
+how a real partner integration plugs in.
+
+```bash
+python3 -m unittest discover -s tests -v
+```
+
 ## Project layout
 
 ```
@@ -99,8 +127,18 @@ carecircle/
 │   ├── store.js        # data model, storage, sample family
 │   ├── agent.js        # the care agent: rules and plain-language answers
 │   ├── pharmacy.js     # nearby search, refill messages, WhatsApp/SMS/email links
-│   └── app.js          # views, forms and events
-├── tests/carecircle.test.js
+│   ├── sos.js          # emergency message and map link
+│   └── app.js          # views, forms, SOS panel and events
+├── mcp_server/         # MCP layer: approval-gated grocery orders (Python, stdlib only)
+│   ├── server.py       # MCP over stdio and the tool definitions
+│   ├── orders.py       # draft, approval code, limits, audit log
+│   ├── household.py    # reads people and tasks from a backup
+│   ├── providers/      # store interface, mock store, partner seam
+│   └── README.md
+├── tests/
+│   ├── carecircle.test.js   # agent and pharmacy tests (node --test tests/)
+│   ├── sos.test.js          # SOS message tests (node --test tests/)
+│   └── test_mcp_server.py   # MCP and order tests (python3 -m unittest discover -s tests)
 ├── LAUNCH_THREAD.md    # the launch post, ready for X / Twitter
 └── README.md
 ```

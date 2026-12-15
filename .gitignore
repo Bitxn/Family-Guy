@@ -3,3 +3,6 @@ node_modules/
 *.log
 # Backups exported from the app contain health information. Never commit them.
 carecircle-backup-*.json
+__pycache__/
+*.pyc
+.carecircle-mcp/

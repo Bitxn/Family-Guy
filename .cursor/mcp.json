@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "oneport-firewall": {
+      "command": "/Applications/oneport-desktop/dist/OnePort.app/Contents/MacOS/OnePort",
+      "args": [
+        "__fwmcp",
+        "/Users/bitandutta/Desktop/carecircle"
+      ]
+    }
+  }
+}
